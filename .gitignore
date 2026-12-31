@@ -1,0 +1,9 @@
+node_modules
+dist
+release
+.env
+*.kate-swp
+**/.temp/
+**/.temp/
+**/.temp/
+**/.temp/

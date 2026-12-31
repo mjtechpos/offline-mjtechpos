@@ -1,0 +1,48 @@
+name: Build local-network apps (Windows host + Android till)
+on:
+  workflow_dispatch: {}
+  push: { branches: [windows-host] }
+
+jobs:
+  windows-host:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run test:host
+      - run: npm run windows
+      - uses: actions/upload-artifact@v4
+        with: { name: MjTech-POS-windows-host, path: release/*.exe }
+
+  android-till:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run android:lan
+      # Signed when the 4 signing secrets exist (README, "Release signing"). A debug APK is for testing only:
+      # each build has a new key, so updating means uninstalling first, which erases anything not yet synced.
+      - name: Build APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          task=assembleDebug
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+            task=assembleRelease
+          fi
+          cd android && ./gradlew $task
+      - uses: actions/upload-artifact@v4
+        with: { name: MjTech-POS-android-till, path: android/app/build/outputs/apk/**/*.apk }
