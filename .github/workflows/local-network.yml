@@ -48,3 +48,45 @@ jobs:
           cd android && ./gradlew $task
       - uses: actions/upload-artifact@v4
         with: { name: MjTech-POS-android-till, path: android/app/build/outputs/apk/**/*.apk }
+
+  # Stands alone: no host computer. Records stay on that one phone, and there is no licence lock.
+  android-phone-only:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+        # The action's default also asks for 'tools', which Google no longer serves.
+        with: { packages: 'platform-tools' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Build the screens
+        env:
+          VITE_OWNER_RECOVERY_CODE: ${{ secrets.OWNER_RECOVERY_CODE }}
+        run: |
+          if [ -z "$VITE_OWNER_RECOVERY_CODE" ]; then echo "::error::Add the OWNER_RECOVERY_CODE secret first."; exit 1; fi
+          npm run android:sync
+      - name: Name it apart from the till app
+        run: sed -i 's/>MjTech POS</>MjTech POS Solo</g' android/app/src/main/res/values/strings.xml
+      # Signed when the 4 signing secrets exist (README, "Release signing"). A debug APK is for testing only:
+      # each build has a new key, so updating means uninstalling first, which erases anything not yet synced.
+      - name: Build APK
+        env:
+          PHONE_ONLY: 1
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          task=assembleDebug
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+            task=assembleRelease
+          fi
+          cd android && ./gradlew $task
+      - uses: actions/upload-artifact@v4
+        with: { name: MjTech-POS-android-phone-only, path: android/app/build/outputs/apk/**/*.apk }

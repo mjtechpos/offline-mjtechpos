@@ -12,6 +12,8 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.barpos.app"
+        // The phone-only build has its own id, so it never replaces (or is replaced by) the till app.
+        if (System.getenv('PHONE_ONLY')) applicationIdSuffix ".solo"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
