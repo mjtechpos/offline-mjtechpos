@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: android-actions/setup-android@v3
+        # The action's default also asks for 'tools', which Google no longer serves.
+        with: { packages: 'platform-tools' }
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - run: npm run android:lan
