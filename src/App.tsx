@@ -92,6 +92,9 @@ import { LEGACY_BUSINESS_ID } from './auth/tenant';
 import { downloadExcel } from './exportExcel';
 import { printHtml, buildEodReportHtml, buildReceiptHtml, sampleReceipt, buildReceiptText, normalizeWhatsAppNumber, whatsAppLink } from './printReport';
 import { BtPrintButton } from './btPrint';
+import { Capacitor } from '@capacitor/core';
+// The Android app's web view cannot print pages: phones print with the Bluetooth button instead.
+const CAN_PRINT_PAGES = Capacitor.getPlatform() !== 'android';
 import logoMark from './assets/mark.png';
 
 // ============================ CONFIG ============================
@@ -2721,7 +2724,7 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
           </div>
         </div>
       )}
-      {showBusiness && isOwner && <BusinessModal business={business} config={config} onSaveConfig={setConfig} onSave={b => { setBusiness(b); setShowBusiness(false); }} onClose={() => setShowBusiness(false)} onTestPrint={b => printHtml(buildReceiptHtml(sampleReceipt(b, money, BRAND.product)))} />}
+      {showBusiness && isOwner && <BusinessModal business={business} config={config} onSaveConfig={setConfig} onSave={b => { setBusiness(b); setShowBusiness(false); }} onClose={() => setShowBusiness(false)} onTestPrint={CAN_PRINT_PAGES ? b => printHtml(buildReceiptHtml(sampleReceipt(b, money, BRAND.product))) : undefined} />}
       {showTeam && isOwner && <TeamModal auth={auth} onClose={() => setShowTeam(false)} />}
 
       {/* 1. EOD PRINTABLE SUMMARY MODAL */}
@@ -3240,12 +3243,14 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
             <BtPrintButton receipt={() => ({ ...receiptForOutput(currentReceipt), business, businessName: bizName || BRAND.product, product: BRAND.product, tax: currentReceipt.tax, taxPct: Math.round(TAX_RATE * 100), money })} />
 
             <div className="flex gap-2 pt-2">
-              <button
-                onClick={() => printHtml(buildReceiptHtml({ ...receiptForOutput(currentReceipt), business, businessName: bizName || BRAND.product, product: BRAND.product, tax: currentReceipt.tax, taxPct: Math.round(TAX_RATE * 100), money }))}
-                className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
-              >
-                <Printer className="h-4 w-4" /> Print
-              </button>
+              {CAN_PRINT_PAGES && (
+                <button
+                  onClick={() => printHtml(buildReceiptHtml({ ...receiptForOutput(currentReceipt), business, businessName: bizName || BRAND.product, product: BRAND.product, tax: currentReceipt.tax, taxPct: Math.round(TAX_RATE * 100), money }))}
+                  className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <Printer className="h-4 w-4" /> Print
+                </button>
+              )}
               <button
                 onClick={() => { setWaOpen(o => !o); setWaError(''); }}
                 className="flex-1 py-2.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-600/40 text-emerald-300 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
