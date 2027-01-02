@@ -70,7 +70,7 @@ jobs:
           if [ -z "$VITE_OWNER_RECOVERY_CODE" ]; then echo "::error::Add the OWNER_RECOVERY_CODE secret first."; exit 1; fi
           npm run android:sync
       - name: Name it apart from the till app
-        run: sed -i 's/>MjTech POS</>MjTech POS Solo</g' android/app/src/main/res/values/strings.xml
+        run: sed -i 's/>Point of Sale</>Point of Sale Solo</g' android/app/src/main/res/values/strings.xml
       # Signed when the 4 signing secrets exist (README, "Release signing"). A debug APK is for testing only:
       # each build has a new key, so updating means uninstalling first, which erases anything not yet synced.
       - name: Build APK
