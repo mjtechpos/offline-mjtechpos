@@ -181,6 +181,8 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
   const isWide = useMediaQuery('(min-width: 1024px)'); // sidebar expanded (labels + 256px)
   const { blocked: salesBlocked, notice: subNotice } = useSubscription(storeId);
   // Navigation State
+  const isPhone = useMediaQuery('(max-width: 767px)'); // bottom menu, and the order opens as its own screen
+  const [showOrder, setShowOrder] = useState(false);
   const [activeTab, setActiveTab] = useState('pos'); // 'pos', 'tabs', 'inventory', 'eod', 'analytics'
   const [mode, setMode] = useState(WS); // fixed to this workspace
 
@@ -1394,14 +1396,14 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
   }
 
   return (
-    <div className="app-bg flex h-screen bg-slate-950 text-slate-100 font-sans overflow-hidden select-none">
+    <div className="app-bg app-shell flex h-screen bg-slate-950 text-slate-100 font-sans overflow-hidden select-none">
       
       {/* LEFT NAVIGATION BAR */}
-      <aside style={{ width: isWide ? 256 : 80 }} className="shrink-0 overflow-hidden bg-slate-900 border-r border-slate-800 flex flex-col gap-3 p-4 z-20">
+      <aside style={{ width: isWide ? 256 : 80 }} className="app-nav shrink-0 overflow-hidden bg-slate-900 border-r border-slate-800 flex flex-col gap-3 p-4 z-20">
         {/* Logo + menu scroll when the screen is short, so the user block and Sign out below are ALWAYS visible */}
         <div className="space-y-6 flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
           {/* Logo / Title */}
-          <div className="flex items-center gap-3 px-2">
+          <div className="app-logo flex items-center gap-3 px-2">
             <img src={logoMark} alt="MjTech" className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain shadow-lg" />
             <div className={isWide ? 'block' : 'hidden'}>
               {bizName ? (
@@ -1443,7 +1445,7 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <item.icon className="h-5 w-5 shrink-0" />
-                  {isWide && <span className="whitespace-nowrap">{item.label}</span>}
+                  {(isWide || isPhone) && <span className="whitespace-nowrap">{item.label}</span>}
                 </div>
                 {item.id === 'tabs' && openTabs.length > 0 && isWide && (
                   <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-slate-950">{openTabs.length}</span>
@@ -1459,7 +1461,7 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
               className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-all"
             >
               <RefreshCw className={`h-5 w-5 shrink-0 ${sync.busy ? 'animate-spin' : ''}`} />
-              {isWide && <span className="whitespace-nowrap">{sync.configured ? 'Cloud Sync' : 'Backup'}</span>}
+              {(isWide || isPhone) && <span className="whitespace-nowrap">{sync.configured ? 'Cloud Sync' : 'Backup'}</span>}
             </button>
             {isOwner && (
               <button
@@ -1468,7 +1470,7 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
                 className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-all"
               >
                 <Settings className="h-5 w-5 shrink-0" />
-                {isWide && <span className="whitespace-nowrap">Settings</span>}
+                {(isWide || isPhone) && <span className="whitespace-nowrap">Settings</span>}
               </button>
             )}
           </nav>
@@ -1709,10 +1711,16 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
                   );
                 })}
               </div>
+              {isPhone && (
+                <button onClick={() => setShowOrder(true)} className="shrink-0 mt-3 w-full py-3.5 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-sm">
+                  View order ({cart.reduce((n: number, i: any) => n + (Number(i.qty) || 0), 0)}) · {money(grandTotal)}
+                </button>
+              )}
             </div>
 
             {/* ORDER TICKET DRAWER */}
-            <div className="shrink-0 w-80 lg:w-96 bg-slate-900 flex flex-col border-l border-slate-800">
+            <div className={`app-order shrink-0 w-80 lg:w-96 bg-slate-900 flex flex-col border-l border-slate-800 ${showOrder ? 'open' : ''}`}>
+              {isPhone && <button onClick={() => setShowOrder(false)} className="shrink-0 px-4 py-3 text-left text-sm font-bold text-amber-400 border-b border-slate-800">← Back to items</button>}
               <div className="p-4 border-b border-slate-800 flex items-center justify-between">
                 <div>
                   <h2 className="font-bold text-slate-100 text-base flex items-center gap-2">
