@@ -3,6 +3,7 @@ import PasswordInput from '../auth/PasswordInput';
 import { X, RefreshCw } from 'lucide-react';
 import { storageName } from '../storage';
 import BackupButtons from '../BackupButtons';
+import LicencePanel from '../LicencePanel';
 
 export default function SyncModal({ sync, isOwner, onClose }: { sync: any; isOwner: boolean; onClose: () => void }) {
   const [email, setEmail] = useState('');
@@ -14,9 +15,9 @@ export default function SyncModal({ sync, isOwner, onClose }: { sync: any; isOwn
 
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-5 shadow-2xl text-slate-200">
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-5 shadow-2xl text-slate-200">
         <div className="flex justify-between items-center">
-          <h3 className="text-xl font-extrabold">{sync.configured ? 'Cloud Sync' : 'Backup'}</h3>
+          <h3 className="text-xl font-extrabold">{sync.configured ? 'Cloud Sync' : 'Backup & licence'}</h3>
           <button onClick={onClose} className="text-slate-500 hover:text-slate-300"><X className="h-5 w-5" /></button>
         </div>
 
@@ -34,7 +35,7 @@ export default function SyncModal({ sync, isOwner, onClose }: { sync: any; isOwn
         {!sync.configured && (
           <div className="space-y-3">
             <p className="text-xs text-slate-400">Your records are saved only on this device.{isOwner ? ' Save a backup at the end of every day.' : ' The owner can back them up.'}</p>
-            {isOwner && <BackupButtons />}
+            {isOwner && <><LicencePanel /><BackupButtons /></>}
           </div>
         )}
 

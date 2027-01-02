@@ -52,12 +52,21 @@ export async function resetAllData() {
   window.location.reload();
 }
 
+export const getValue = (key: string): any => (kv.has(key) ? JSON.parse(kv.get(key)!) : null);
+export function setValue(key: string, value: any) {
+  const json = JSON.stringify(value);
+  kv.set(key, json);
+  enqueue(() => driver.setKv(key, json));
+}
+
 /** Everything saved on this device, except who is signed in. */
 export async function exportAll() {
   await queue;
   const all = await driver.loadKv();
   delete all['auth:session'];
   delete all['auth:recoveryFails'];
+  // the licence belongs to the phone; only the trial start travels, so a restore does not restart the trial
+  for (const k of ['licence:id', 'licence:code', 'licence:seen']) delete all[k];
   return { kv: all, records: await driver.loadRecords() };
 }
 
@@ -70,7 +79,11 @@ export async function importAll(values: Record<string, string>, records: { colle
     for (const [key, value] of Object.entries(k)) await driver.setKv(key, value);
     for (const name of new Set(rows.map(r => r.collection))) await driver.upsertRecords(name, rows.filter(r => r.collection === name));
   };
-  try { await write(values, records); }
+  const next = { ...values };
+  for (const k of ['licence:id', 'licence:code', 'licence:seen']) { delete next[k]; if (old.kv[k]) next[k] = old.kv[k]; }
+  const starts = [old.kv, values].map(v => Number(v['licence:installed'])).filter(n => n > 0);
+  if (starts.length) next['licence:installed'] = String(Math.min(...starts));
+  try { await write(next, records); }
   catch (e) { try { await write(old.kv, old.records); } finally { restoring = false; } throw e; }
 }
 
