@@ -10,6 +10,7 @@ import { hashPassword, newSalt, uid } from './crypto';
 import { BUSINESS_TYPES, configForType } from '../presets';
 import { LEGACY_BUSINESS_ID, Membership, createBusiness, fetchMemberships, fetchTeam, normalizeMemberships, workspaceKey } from './tenant';
 import TermsAgree, { TERMS_VERSION } from '../terms';
+import BackupButtons from '../BackupButtons';
 
 export type Role = 'owner' | 'staff' | 'auditor';
 export interface User { id: string; email: string; name: string; role: Role }
@@ -377,6 +378,7 @@ export default function AuthGate({ theme, onToggleTheme, children }: {
             <p className="text-[11px] text-slate-500">You become the owner. Everything is saved on this device.</p>
           </form>
         )}
+        {firstRun && !pending && <BackupButtons canSave={false} />}
 
         {live && screen === 'login' && (
           <form onSubmit={login} className="space-y-3">

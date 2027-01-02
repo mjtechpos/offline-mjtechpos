@@ -1455,11 +1455,11 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
             ))}
             <button
               onClick={() => setShowSync(true)}
-              title="Cloud Sync"
+              title={sync.configured ? 'Cloud Sync' : 'Backup'}
               className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-all"
             >
               <RefreshCw className={`h-5 w-5 shrink-0 ${sync.busy ? 'animate-spin' : ''}`} />
-              {isWide && <span className="whitespace-nowrap">Cloud Sync</span>}
+              {isWide && <span className="whitespace-nowrap">{sync.configured ? 'Cloud Sync' : 'Backup'}</span>}
             </button>
             {isOwner && (
               <button
@@ -2712,7 +2712,7 @@ export default function App({ user, auth, workspace, theme, onToggleTheme }: any
 
       {viewShift && <ShiftRecordModal report={shiftReport(viewShift)} title={WS_LABEL} money={money} fmtDateTime={fmtDateTime} onClose={() => setViewShift(null)} onPrint={printHtml} />}
       {showStockHistory && <StockHistoryModal log={stockLog.filter((l: any) => !l.type || l.type === 'restock')} money={money} fmtDateTime={fmtDateTime} onClose={() => setShowStockHistory(false)} />}
-      {showSync && <SyncModal sync={sync} onClose={() => setShowSync(false)} />}
+      {showSync && <SyncModal sync={sync} isOwner={isOwner} onClose={() => setShowSync(false)} />}
       {showSettings && isOwner && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50" onClick={() => setShowSettings(false)}>
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-5 space-y-2 shadow-2xl" onClick={e => e.stopPropagation()}>

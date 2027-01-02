@@ -14,7 +14,9 @@ type Entry = { obj: any; json: string };
 const collections = new Map<string, Map<string, Entry>>();
 
 let queue: Promise<unknown> = Promise.resolve();
+let restoring = false; // nothing else may write while a backup is being put back
 const enqueue = (fn: () => Promise<unknown>) => {
+  if (restoring) return;
   queue = queue.then(fn).catch(e => console.error('[storage]', e));
 };
 
@@ -48,6 +50,28 @@ export async function resetAllData() {
   await queue;
   await driver.reset();
   window.location.reload();
+}
+
+/** Everything saved on this device, except who is signed in. */
+export async function exportAll() {
+  await queue;
+  const all = await driver.loadKv();
+  delete all['auth:session'];
+  delete all['auth:recoveryFails'];
+  return { kv: all, records: await driver.loadRecords() };
+}
+
+export async function importAll(values: Record<string, string>, records: { collection: string; id: string; json: string }[]) {
+  restoring = true;
+  await queue;
+  const old = { kv: await driver.loadKv(), records: await driver.loadRecords() };
+  const write = async (k: Record<string, string>, rows: typeof records) => {
+    await driver.reset();
+    for (const [key, value] of Object.entries(k)) await driver.setKv(key, value);
+    for (const name of new Set(rows.map(r => r.collection))) await driver.upsertRecords(name, rows.filter(r => r.collection === name));
+  };
+  try { await write(values, records); }
+  catch (e) { try { await write(old.kv, old.records); } finally { restoring = false; } throw e; }
 }
 
 /** Single value (object/array/number/bool) stored in the `kv` table. */

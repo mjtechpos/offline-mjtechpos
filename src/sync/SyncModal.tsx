@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import PasswordInput from '../auth/PasswordInput';
 import { X, RefreshCw } from 'lucide-react';
 import { storageName } from '../storage';
+import BackupButtons from '../BackupButtons';
 
-export default function SyncModal({ sync, onClose }: { sync: any; onClose: () => void }) {
+export default function SyncModal({ sync, isOwner, onClose }: { sync: any; isOwner: boolean; onClose: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [msg, setMsg] = useState('');
@@ -15,7 +16,7 @@ export default function SyncModal({ sync, onClose }: { sync: any; onClose: () =>
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
       <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-4 sm:p-6 space-y-5 shadow-2xl text-slate-200">
         <div className="flex justify-between items-center">
-          <h3 className="text-xl font-extrabold">Cloud Sync</h3>
+          <h3 className="text-xl font-extrabold">{sync.configured ? 'Cloud Sync' : 'Backup'}</h3>
           <button onClick={onClose} className="text-slate-500 hover:text-slate-300"><X className="h-5 w-5" /></button>
         </div>
 
@@ -31,10 +32,10 @@ export default function SyncModal({ sync, onClose }: { sync: any; onClose: () =>
         </div>
 
         {!sync.configured && (
-          <p className="text-xs text-slate-400">
-            Online backup is not set up. Your sales are saved safely on this device. Add VITE_SUPABASE_URL and
-            VITE_SUPABASE_ANON_KEY to <span className="font-mono">.env</span> and rebuild to enable sync.
-          </p>
+          <div className="space-y-3">
+            <p className="text-xs text-slate-400">Your records are saved only on this device.{isOwner ? ' Save a backup at the end of every day.' : ' The owner can back them up.'}</p>
+            {isOwner && <BackupButtons />}
+          </div>
         )}
 
         {sync.configured && !sync.session && (
