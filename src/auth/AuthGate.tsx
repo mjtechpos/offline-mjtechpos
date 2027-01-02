@@ -24,7 +24,8 @@ const membershipsOf = (acc: any): Membership[] =>
     : normalizeMemberships(acc.memberships);
 
 // Owner recovery code: lets the OWNER set a new password on this device with no internet or email.
-// Change it per venue with VITE_OWNER_RECOVERY_CODE in .env (default below).
+// A shop registered on this device (no cloud, no host) chooses its own. This built-in one is only for accounts without one
+// (set VITE_OWNER_RECOVERY_CODE in .env to change it).
 const OWNER_RECOVERY_CODE = ((import.meta.env.VITE_OWNER_RECOVERY_CODE as string | undefined) || '2026DC').trim();
 const norm = (s: string) => s.trim().toLowerCase();
 const isNetworkError = (e: any) => !navigator.onLine || e?.name === 'AuthRetryableFetchError' || /fetch|network|timeout/i.test(e?.message || '');
@@ -62,6 +63,7 @@ export default function AuthGate({ theme, onToggleTheme, children }: {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [shopCode, setShopCode] = useState(''); // the recovery code chosen at registration
   const [msg, setMsg] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -231,9 +233,13 @@ export default function AuthGate({ theme, onToggleTheme, children }: {
     if (password.length < 6) { setMsg('Password must be at least 6 characters.'); return; }
     if (!bizForm.name.trim()) { setMsg('Enter your shop name.'); return; }
     if (!bizForm.type) { setMsg('Choose your business type.'); return; }
+    const own = shopCode.trim().toUpperCase();
+    if (own.length < 6) { setMsg('Recovery code must be at least 6 characters.'); return; }
+    const recoverySalt = newSalt();
+    const recoveryHash = await hashPassword(own, recoverySalt);
     setLocalBusiness({ ...EMPTY_BUSINESS, ...(business || {}), name: bizForm.name.trim() });
     setLocalConfig(configForType(bizForm.type));
-    const acc = await cacheAccount({ id: uid(), email: norm(email), name: name.trim() || 'Owner', role: 'owner' }, password);
+    const acc = await cacheAccount({ id: uid(), email: norm(email), name: name.trim() || 'Owner', role: 'owner', recoverySalt, recoveryHash }, password);
     setSession({ id: acc.id, businessId: LEGACY_BUSINESS_ID, workspace: workspaceKey(LEGACY_BUSINESS_ID), role: 'owner' });
   }); };
 
@@ -296,13 +302,17 @@ export default function AuthGate({ theme, onToggleTheme, children }: {
       if (error || !data.user) { setMsg(error?.message || 'Could not reset the password.'); return; }
       proceed(await finishCloudLogin(data.user, mail, password), 'owner'); return;
     }
-    if (code.trim().toUpperCase() !== OWNER_RECOVERY_CODE.toUpperCase()) {
+    const acc = staff.find((s: any) => norm(s.email) === norm(email) && s.role === 'owner');
+    if (!acc) { setMsg('No owner account with that email on this device.'); return; }
+    const typed = code.trim().toUpperCase();
+    const right = acc.recoveryHash
+      ? (await hashPassword(typed, acc.recoverySalt)) === acc.recoveryHash
+      : typed === OWNER_RECOVERY_CODE.toUpperCase();
+    if (!right) {
       const count = fails.count + 1;
       setFails(count >= 5 ? { count: 0, until: Date.now() + 10 * 60000 } : { count, until: 0 });
       setMsg('Wrong recovery code.'); return;
     }
-    const acc = staff.find((s: any) => norm(s.email) === norm(email) && s.role === 'owner');
-    if (!acc) { setMsg('No owner account with that email on this device.'); return; }
     const salt = newSalt();
     const hash = await hashPassword(password, salt);
     const updated = { ...acc, salt, hash, localReset: true };
@@ -360,6 +370,8 @@ export default function AuthGate({ theme, onToggleTheme, children }: {
                 {BUSINESS_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
               </select>
             </div>
+            <div><label className={label}>Recovery code (you choose it)</label><input className={field + ' tracking-widest font-mono uppercase'} value={shopCode} onChange={e => setShopCode(e.target.value)} autoComplete="off" minLength={6} required />
+              <p className="text-[11px] text-slate-500 mt-1">At least 6 characters. Write it down and keep it away from staff. It resets your password if you forget it.</p></div>
             <TermsAgree />
             <button className={primary} disabled={busy}>Register my shop</button>
             <p className="text-[11px] text-slate-500">You become the owner. Everything is saved on this device.</p>
